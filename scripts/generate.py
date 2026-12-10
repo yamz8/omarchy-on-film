@@ -33,7 +33,7 @@ def logo_reference(path: Path) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def generate(key, model, ref_b64, prompt, size, out: Path, label, retries=6):
+def generate(key, model, ref_b64, prompt, size, aspect, out: Path, label, retries=6):
     body = {
         "contents": [{"parts": [
             {"inline_data": {"mime_type": "image/png", "data": ref_b64}},
@@ -41,7 +41,7 @@ def generate(key, model, ref_b64, prompt, size, out: Path, label, retries=6):
                      "change material to suit the scene). " + prompt},
         ]}],
         "generationConfig": {"responseModalities": ["IMAGE"],
-                             "imageConfig": {"aspectRatio": "9:16", "imageSize": size}},
+                             "imageConfig": {"aspectRatio": aspect, "imageSize": size}},
     }
     req_body = json.dumps(body).encode()
     for attempt in range(1, retries + 1):
@@ -72,6 +72,8 @@ def main():
     ap.add_argument("--out", default="work/frames")
     ap.add_argument("--model", default="gemini-nano-banana-3")
     ap.add_argument("--size", default="2K", choices=["1K", "2K", "4K"])
+    ap.add_argument("--aspect", default="9:16", help="e.g. 9:16, 4:5, 1:1")
+    ap.add_argument("--only", default="", help="Comma-separated 1-based frame numbers to generate (default: all).")
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
 
@@ -82,13 +84,16 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     ref = logo_reference(Path(args.logo))
     items = json.loads(Path(args.prompts).read_text())
+    only = {int(x) for x in args.only.split(",") if x.strip()}
 
     def job(pair):
         i, item = pair
         out = out_dir / f"frame_{i:02d}_{item['slug']}.png"
         if out.exists() and out.stat().st_size > 10_000:
             return f"[{i:02d}] cached {out.name}"
-        return generate(key, args.model, ref, item["prompt"], args.size, out, f"[{i:02d}]")
+        if only and i not in only:
+            return f"[{i:02d}] skipped"
+        return generate(key, args.model, ref, item["prompt"], args.size, args.aspect, out, f"[{i:02d}]")
 
     with ThreadPoolExecutor(args.workers) as ex:
         for line in ex.map(job, enumerate(items, 1)):

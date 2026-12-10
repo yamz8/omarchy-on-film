@@ -3,7 +3,7 @@
 
 Works for logos of any shape and any material (printed, embossed, neon, engraved) because it
 matches the logo's edge structure rather than its color. Writes boxes.json:
-  {frame_name: [cx, cy, width]} in source-frame pixels.
+  {frame_name: [cx, cy, width, height]} in source-frame pixels.
 
 Usage:
   python scripts/align.py --frames work/frames --logo /usr/share/omarchy/icon.png --out work/boxes.json
@@ -90,7 +90,7 @@ def main():
         s2, (cx2, cy2, w2) = search(gray, logo, 900, np.linspace(w * k * 0.94, w * k * 1.06, 13), 1.5)
         if abs(cx2 - cx) > 0.08 * w or abs(cy2 - cy) > 0.08 * w:  # fine pass wandered off; keep coarse
             cx2, cy2, w2, s2 = cx, cy, w, s1
-        boxes[p.name] = [round(cx2, 2), round(cy2, 2), round(w2, 2)]
+        boxes[p.name] = [round(cx2, 2), round(cy2, 2), round(w2, 2), round(w2 * logo.height / logo.width, 2)]
         flag = "  <-- low score, check debug_grid.jpg" if s2 < 0.35 else ""
         print(f"{p.name:50s} score={s2:.3f} center=({cx2:.0f},{cy2:.0f}) width={w2:.0f}{flag}", flush=True)
 

@@ -23,6 +23,22 @@ If any frame were off by even a few pixels, the averaged logo would blur. It sta
 
 ---
 
+## Part 2: the wordmark
+
+The same recipe applied to the OMARCHY wordmark (`/usr/share/omarchy/logo.svg`): 16 new surfaces chosen for wide lettering (shop-window gold leaf, enamel street sign, bronze plaque, neon, rubber stamp…), in **4:5**, which shows almost uncropped in the X timeline.
+
+<p align="center">
+  <img src="assets/wordmark/preview.gif" width="300" alt="Omarchy wordmark match-cut preview" />
+  &nbsp;&nbsp;
+  <img src="assets/wordmark/cover_3x3.jpg" width="300" alt="Wordmark 3x3 contact-sheet cover" />
+</p>
+
+▶ **Full reel with sound:** [`assets/wordmark/omarchy_wordmark_on_film.mp4`](assets/wordmark/omarchy_wordmark_on_film.mp4) (1080×1350, 30 fps)
+
+Text is where image models usually slip, but with the wordmark as a reference image Nano Banana 3 spelled all 16 frames correctly with the exact blocky letterforms. Prompts are in [`prompts_wordmark.json`](prompts_wordmark.json); the alignment proof is in [`assets/wordmark/`](assets/wordmark/).
+
+---
+
 ## How it was made
 
 ### 1. Generate 16 frames, with the logo as an image reference
@@ -60,7 +76,16 @@ python scripts/render.py   --frames work/frames --boxes work/boxes.json --out wo
 
 Then open `work/debug_average.jpg`: if the logo is sharp, the alignment is good. `align.py` also flags any frame with a low match score.
 
-**Use your own logo:** point `--logo` at any PNG (a transparent background works best) and edit the surfaces in `prompts.json`. A new run of 16 frames at 2K is 16 Gemini image calls.
+**The wordmark version (part 2)**, in 4:5:
+
+```bash
+rsvg-convert -w 2430 /usr/share/omarchy/logo.svg -o work/wordmark.png
+python scripts/generate.py --prompts prompts_wordmark.json --logo work/wordmark.png --out work/wm_frames --aspect 4:5
+python scripts/align.py    --frames work/wm_frames --logo work/wordmark.png --out work/wm_boxes.json
+python scripts/render.py   --frames work/wm_frames --boxes work/wm_boxes.json --out work/wm --aspect 4:5
+```
+
+**Use your own logo:** point `--logo` at any PNG (a transparent background works best) and edit the surfaces in the prompts file. Any logo shape works, and `--aspect` takes `9:16`, `4:5`, `1:1`, etc. A run of 16 frames at 2K is 16 Gemini image calls.
 
 ---
 
